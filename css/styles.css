@@ -158,3 +158,8 @@ footer { padding: 48px 0; }
 }
 
 .hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+
+.wa { position: fixed; right: 20px; bottom: 20px; z-index: 15; width: 52px; height: 52px; display: grid; place-items: center; border-radius: 50%; background: #1fa855; color: #fff; box-shadow: 0 4px 14px rgba(0,0,0,.3); transition: transform .2s; }
+.wa[hidden] { display: none; }
+.wa:hover { transform: scale(1.08); }
+.wa:focus-visible { outline-offset: 3px; }

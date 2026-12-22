@@ -171,4 +171,15 @@ form.addEventListener('submit', async (e) => {
   }
 });
 
+/* ---- WhatsApp button: number is set in Supabase (settings > whatsapp_number) ---- */
+fetch('/api/settings')
+  .then((r) => (r.ok ? r.json() : {}))
+  .then(({ whatsapp }) => {
+    if (!whatsapp) return;
+    const a = $('#waBtn');
+    a.href = `https://wa.me/${whatsapp}?text=${encodeURIComponent('Hi Sandip, I found your portfolio and would like to talk about a project.')}`;
+    a.hidden = false;
+  })
+  .catch(() => {});
+
 $('#year').textContent = new Date().getFullYear();
