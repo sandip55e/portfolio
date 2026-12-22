@@ -1,9 +1,17 @@
-# Sandip Paul portfolio
+# Sandip Paul portfolio (Vercel + Supabase)
 
-Open index.html in a browser. No build step.
+## Setup
+1. Supabase: create a free project, open SQL Editor, paste and run `supabase/schema.sql`.
+2. Supabase: Project Settings > API. Copy the Project URL and the `service_role` key.
+3. Push this folder to GitHub, then import it in Vercel (no build settings needed).
+4. Vercel: Settings > Environment Variables. Add `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`. Redeploy.
 
-Before publishing, replace:
-- EMAIL in js/script.js (also the fallback address in index.html)
-- PROJECTS in js/script.js (current entries are samples; add demo/code URLs to show links)
-- The three timeline entries in index.html (placeholders)
-- The skills list, if it doesn't match yours
+Keep the service_role key secret. It is only used in `api/`, never in the browser.
+
+## Use
+- Contact messages appear in Supabase > Table Editor > messages.
+- Add, edit or reorder projects in Table Editor > projects (set `published` off to hide one).
+- Change the fallback EMAIL in `js/script.js`.
+
+## Local testing
+`npm i -g vercel`, copy `.env.example` to `.env`, then run `vercel dev`.

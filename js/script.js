@@ -4,7 +4,7 @@ document.documentElement.classList.add('js');
 const EMAIL = 'hello@example.com';
 
 // Sample projects: replace with your own, and set real demo/code URLs.
-const PROJECTS = [
+const FALLBACK_PROJECTS = [
   { title: 'ShopSwift storefront', type: 'app', layout: 'grid',
     text: 'An online store with product search, a persistent cart and a three-step checkout.',
     stack: 'React, Redux Toolkit, Stripe', demo: '', code: '' },
@@ -33,15 +33,28 @@ const LAYOUTS = {
 const thumb = (layout) => `<svg viewBox="0 0 400 210" aria-hidden="true">${rect(0, 0, 400, 210, '#fff')}${rect(20, 18, 70, 12, '#0a0a0a')}${rect(330, 18, 50, 12, '#ff2d00')}${LAYOUTS[layout]}</svg>`;
 
 const list = $('#projects');
-list.innerHTML = PROJECTS.map((p) => `
-  <li data-type="${p.type}">
-    <div class="shot">${thumb(p.layout)}</div>
-    <h3>${p.title}</h3>
-    <p>${p.text}</p>
-    <p class="stack">${p.stack}</p>
-    ${p.demo ? `<a href="${p.demo}">Live demo</a>` : ''}
-    ${p.code ? `<a href="${p.code}">Source code</a>` : ''}
+function renderProjects(items) {
+  list.innerHTML = items.map((p) => `
+  <li data-type="${esc(p.type)}">
+    <div class="shot">${thumb(LAYOUTS[p.layout] ? p.layout : 'grid')}</div>
+    <h3>${esc(p.title)}</h3>
+    <p>${esc(p.text)}</p>
+    <p class="stack">${esc(p.stack || '')}</p>
+    ${p.demo ? `<a href="${esc(p.demo)}">Live demo</a>` : ''}
+    ${p.code ? `<a href="${esc(p.code)}">Source code</a>` : ''}
   </li>`).join('');
+}
+renderProjects(FALLBACK_PROJECTS);
+// Replace the samples with projects from the database (Supabase) when available.
+fetch('/api/projects')
+  .then((r) => (r.ok ? r.json() : []))
+  .then((rows) => {
+    if (!rows.length) return;
+    renderProjects(rows.map((r) => ({ title: r.title, type: r.type, layout: r.layout, text: r.description, stack: r.stack, demo: r.demo_url, code: r.code_url })));
+    const active = document.querySelector('[data-filter][aria-pressed=true]');
+    if (active && active.dataset.filter !== 'all') active.click();
+  })
+  .catch(() => {});
 
 const filterButtons = document.querySelectorAll('[data-filter]');
 filterButtons.forEach((btn) => btn.addEventListener('click', () => {
@@ -131,14 +144,31 @@ function validate(field) {
 form.addEventListener('input', (e) => {
   if (e.target.getAttribute('aria-invalid') === 'true') validate(e.target);
 });
-form.addEventListener('submit', (e) => {
+form.addEventListener('submit', async (e) => {
   e.preventDefault();
-  const fields = [...form.querySelectorAll('input, textarea')];
+  const fields = [...form.querySelectorAll('input[name=name], input[name=email], textarea')];
   const bad = fields.filter((f) => !validate(f));
   if (bad.length) { bad[0].focus(); return; }
   const [name, email, message] = fields.map((f) => f.value.trim());
-  location.href = `mailto:${EMAIL}?subject=${encodeURIComponent(`Portfolio enquiry from ${name}`)}&body=${encodeURIComponent(`${message}\n\n${name}\n${email}`)}`;
-  $('#formStatus').textContent = `Your email app should open with the draft. If it doesn't, write to ${EMAIL}.`;
+  const btn = form.querySelector('button');
+  const status = $('#formStatus');
+  btn.disabled = true;
+  status.textContent = 'Sending...';
+  try {
+    const res = await fetch('/api/contact', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name, email, message, website: form.website.value })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || 'Something went wrong.');
+    form.reset();
+    status.textContent = 'Message sent. I will reply to your email soon.';
+  } catch (err) {
+    status.textContent = `${err.message} You can also email ${EMAIL}.`;
+  } finally {
+    btn.disabled = false;
+  }
 });
 
 $('#year').textContent = new Date().getFullYear();

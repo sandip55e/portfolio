@@ -156,3 +156,5 @@ footer { padding: 48px 0; }
   .swoosh { animation: none; }
   * { transition: none !important; }
 }
+
+.hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
