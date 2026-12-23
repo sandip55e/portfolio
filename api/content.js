@@ -7,10 +7,16 @@ const { DEFAULTS, clean } = require('./_content');
 async function load() {
   const rows = await sb('settings?select=key,value&key=in.(site_content,whatsapp_number)');
   const get = (key) => ((rows || []).find((r) => r.key === key) || {}).value;
+  const legacyWhatsapp = get('whatsapp_number') || process.env.WHATSAPP_NUMBER || '';
   const saved = get('site_content');
-  if (saved) return clean(JSON.parse(saved), DEFAULTS);
+  if (saved) {
+    const content = clean(JSON.parse(saved), DEFAULTS);
+    // Keep the button working if the number was saved the old way or via env.
+    if (!content.contact.whatsapp && legacyWhatsapp) content.contact.whatsapp = clean(legacyWhatsapp, '', 'whatsapp');
+    return content;
+  }
   // Nothing saved yet: keep the WhatsApp number that was set the old way.
-  return clean({ ...DEFAULTS, contact: { ...DEFAULTS.contact, whatsapp: get('whatsapp_number') || '' } }, DEFAULTS);
+  return clean({ ...DEFAULTS, contact: { ...DEFAULTS.contact, whatsapp: legacyWhatsapp } }, DEFAULTS);
 }
 
 module.exports = async (req, res) => {

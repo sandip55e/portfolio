@@ -194,8 +194,17 @@ function applyContent(c) {
 
 const getJson = (url) => fetch(url, { cache: 'no-store' }).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); });
 
-Promise.allSettled([getJson('/api/content'), getJson('/api/projects')]).then(([saved, projects]) => {
+Promise.allSettled([getJson('/api/content'), getJson('/api/projects'), getJson('/api/settings')]).then(([saved, projects, settings]) => {
   if (saved.status === 'fulfilled') applyContent(saved.value);
+  // Fallback for older setups where the WhatsApp number was stored separately.
+  const wa = $('#waBtn');
+  if (wa.hidden) {
+    const number = String(settings.status === 'fulfilled' ? settings.value?.whatsapp || '' : '').replace(/\D/g, '');
+    if (number) {
+      wa.hidden = false;
+      wa.href = `https://wa.me/${number}?text=${encodeURIComponent(content?.contact.whatsappMessage || 'Hi Sandip, I found your portfolio and would like to talk about a project.')}`;
+    }
+  }
   renderProjects(projects.status === 'fulfilled'
     ? projects.value.map((r) => ({ title: r.title, type: r.type, layout: r.layout, text: r.description, stack: r.stack, demo: r.demo_url, code: r.code_url, image: r.image_url }))
     : FALLBACK_PROJECTS);
