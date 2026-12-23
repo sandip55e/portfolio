@@ -1,5 +1,6 @@
 // POST { data: base64 } -> { url }. Stores an image in a public Supabase Storage bucket (admin only).
 const crypto = require('crypto');
+const { URL_: base, KEY: key } = require('./_supabase');
 const { requireAdmin, readBody } = require('./_auth');
 
 const BUCKET = 'site-assets';
@@ -23,8 +24,6 @@ module.exports = async (req, res) => {
   if (!type) return res.status(400).json({ error: 'Use a PNG, JPG, WebP or GIF image.' });
   if (file.length > MAX) return res.status(400).json({ error: 'Image must be under 2 MB.' });
 
-  const base = (process.env.SUPABASE_URL || '').replace(/\/$/, '');
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
   const headers = { apikey: key, Authorization: `Bearer ${key}` };
   const name = `${Date.now()}-${crypto.randomBytes(4).toString('hex')}.${type[0]}`;
   const put = () => fetch(`${base}/storage/v1/object/${BUCKET}/${name}`, {

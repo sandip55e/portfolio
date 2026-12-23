@@ -1,7 +1,7 @@
 // GET  /api/content -> all site text (public)
 // PUT  /api/content -> save it (admin)
-const { sb } = require('./_supabase');
-const { requireAdmin, readBody } = require('./_auth');
+const { sb, explain } = require('./_supabase');
+const { isAdmin, requireAdmin, readBody } = require('./_auth');
 const { DEFAULTS, clean } = require('./_content');
 
 async function load() {
@@ -29,6 +29,6 @@ module.exports = async (req, res) => {
     return res.status(200).json(content);
   } catch (err) {
     console.error(err);
-    return res.status(500).json({ error: 'Database error. Check the Supabase settings.' });
+    return res.status(500).json({ error: isAdmin(req) ? explain(err) : 'Database error.' });
   }
 };

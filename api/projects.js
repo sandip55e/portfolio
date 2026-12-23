@@ -1,8 +1,8 @@
 // GET  /api/projects         -> published projects (public)
 // GET  /api/projects?all=1   -> everything, including hidden (admin)
 // POST | PUT | DELETE        -> manage projects (admin)
-const { sb } = require('./_supabase');
-const { requireAdmin, readBody } = require('./_auth');
+const { sb, explain } = require('./_supabase');
+const { isAdmin, requireAdmin, readBody } = require('./_auth');
 
 const ORDER = 'order=sort_order.asc,created_at.desc';
 const text = (v, max) => String(v || '').trim().slice(0, max);
@@ -60,6 +60,6 @@ module.exports = async (req, res) => {
   } catch (err) {
     console.error(err);
     const missing = String(err.message).includes('image_url');
-    return res.status(500).json({ error: missing ? 'Run supabase/admin.sql once to enable project images.' : 'Database error. Check the Supabase settings.' });
+    return res.status(500).json({ error: missing ? 'Run supabase/admin.sql once to enable project images.' : isAdmin(req) ? explain(err) : 'Database error.' });
   }
 };

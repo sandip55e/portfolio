@@ -1,5 +1,5 @@
 // Contact inbox (admin only)
-const { sb } = require('./_supabase');
+const { sb, explain } = require('./_supabase');
 const { requireAdmin, readBody } = require('./_auth');
 
 module.exports = async (req, res) => {
@@ -16,6 +16,6 @@ module.exports = async (req, res) => {
     return res.status(200).json({ ok: true });
   } catch (err) {
     console.error(err);
-    return res.status(500).json({ error: 'Database error. Check the Supabase settings.' });
+    return res.status(500).json({ error: explain(err) });
   }
 };

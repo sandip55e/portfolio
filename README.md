@@ -12,7 +12,7 @@
 | `SUPABASE_URL` | Project URL |
 | `SUPABASE_SERVICE_ROLE_KEY` | service_role key |
 | `ADMIN_USERNAME` | your admin user ID |
-| `ADMIN_PASSWORD` | a long, unique password (16+ characters) |
+| `ADMIN_PASSWORD` | your admin password (any length; longer is safer) |
 
 Keep these secret. They are only read in `api/`, never in the browser.
 
