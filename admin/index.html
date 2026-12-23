@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Admin dashboard</title>
+  <link rel="icon" href="/assets/logo-mark.png">
+  <link rel="stylesheet" href="/admin/admin.css">
+</head>
+<body>
+  <form id="login" class="card" hidden>
+    <h1>Admin sign in</h1>
+    <label>User ID <input name="username" autocomplete="username" required></label>
+    <label>Password <input name="password" type="password" autocomplete="current-password" required></label>
+    <button class="primary" type="submit">Sign in</button>
+    <p id="loginError" class="error" role="alert"></p>
+  </form>
+
+  <div id="app" hidden>
+    <header>
+      <strong>Portfolio admin</strong>
+      <div>
+        <a href="/" target="_blank" rel="noopener">View site</a>
+        <button id="logout" type="button">Sign out</button>
+      </div>
+    </header>
+    <div class="layout">
+      <nav id="tabs" aria-label="Sections"></nav>
+      <main id="panel"></main>
+    </div>
+    <div id="savebar" hidden>
+      <span id="dirty">All changes saved</span>
+      <button id="save" class="primary" type="button">Save changes</button>
+    </div>
+  </div>
+  <p id="toast" role="status"></p>
+  <script src="/admin/admin.js"></script>
+</body>
+</html>

@@ -41,3 +41,6 @@ create table if not exists public.settings (
 alter table public.settings enable row level security;
 -- Set your number: country code + number, digits only (example India: 919876543210)
 insert into public.settings (key, value) values ('whatsapp_number', '') on conflict (key) do nothing;
+
+-- Optional project screenshots (used by the admin panel)
+alter table public.projects add column if not exists image_url text;

@@ -1,9 +1,10 @@
 document.documentElement.classList.add('js');
 
-/* ---- Edit these ---- */
-const EMAIL = 'hello@example.com';
+/* Text, images and projects are edited in the admin panel (/admin). */
+let content = null;
+let EMAIL = 'hello@example.com';
 
-// Sample projects: replace with your own, and set real demo/code URLs.
+// Shown only if the database cannot be reached.
 const FALLBACK_PROJECTS = [
   { title: 'ShopSwift storefront', type: 'app', layout: 'grid',
     text: 'An online store with product search, a persistent cart and a three-step checkout.',
@@ -33,29 +34,18 @@ const LAYOUTS = {
 const thumb = (layout) => `<svg viewBox="0 0 400 210" aria-hidden="true">${rect(0, 0, 400, 210, '#fff')}${rect(20, 18, 70, 12, '#0a0a0a')}${rect(330, 18, 50, 12, '#ff2d00')}${LAYOUTS[layout]}</svg>`;
 
 const list = $('#projects');
+const safeUrl = (u) => /^https?:\/\//i.test(u || '');
 function renderProjects(items) {
   list.innerHTML = items.map((p) => `
   <li data-type="${esc(p.type)}">
-    <div class="shot">${thumb(LAYOUTS[p.layout] ? p.layout : 'grid')}</div>
+    <div class="shot">${p.image ? `<img src="${esc(p.image)}" alt="">` : thumb(LAYOUTS[p.layout] ? p.layout : 'grid')}</div>
     <h3>${esc(p.title)}</h3>
     <p>${esc(p.text)}</p>
     <p class="stack">${esc(p.stack || '')}</p>
-    ${p.demo ? `<a href="${esc(p.demo)}">Live demo</a>` : ''}
-    ${p.code ? `<a href="${esc(p.code)}">Source code</a>` : ''}
+    ${safeUrl(p.demo) ? `<a href="${esc(p.demo)}">${esc(content?.work.demo ?? 'Live demo')}</a>` : ''}
+    ${safeUrl(p.code) ? `<a href="${esc(p.code)}">${esc(content?.work.code ?? 'Source code')}</a>` : ''}
   </li>`).join('');
 }
-renderProjects(FALLBACK_PROJECTS);
-// Replace the samples with projects from the database (Supabase) when available.
-fetch('/api/projects')
-  .then((r) => (r.ok ? r.json() : []))
-  .then((rows) => {
-    if (!rows.length) return;
-    renderProjects(rows.map((r) => ({ title: r.title, type: r.type, layout: r.layout, text: r.description, stack: r.stack, demo: r.demo_url, code: r.code_url })));
-    const active = document.querySelector('[data-filter][aria-pressed=true]');
-    if (active && active.dataset.filter !== 'all') active.click();
-  })
-  .catch(() => {});
-
 const filterButtons = document.querySelectorAll('[data-filter]');
 filterButtons.forEach((btn) => btn.addEventListener('click', () => {
   filterButtons.forEach((b) => b.setAttribute('aria-pressed', b === btn));
@@ -78,7 +68,7 @@ function render() {
   card.style.setProperty('--cut', `${cut}px`);
   $('#cardName').textContent = name || 'Your name';
   const status = $('#cardStatus');
-  status.textContent = available ? 'Available for work' : 'Busy building';
+  status.textContent = available ? content?.hero.availableText ?? 'Available for work' : content?.hero.busyText ?? 'Busy building';
   status.classList.toggle('off', !available);
 
   const val = (v) => `<span class="val">${v}</span>`;
@@ -126,10 +116,8 @@ const observer = new IntersectionObserver((entries) => {
 }, { rootMargin: '-45% 0px -50% 0px' });
 document.querySelectorAll('main section').forEach((s) => observer.observe(s));
 
-/* ---- Contact form: validate, then open the visitor's email app ---- */
+/* ---- Contact form: validate, then save the message ---- */
 const form = $('#contactForm');
-$('#emailLink').href = `mailto:${EMAIL}`;
-$('#emailLink').textContent = EMAIL;
 
 function validate(field) {
   let message = '';
@@ -163,7 +151,7 @@ form.addEventListener('submit', async (e) => {
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.error || 'Something went wrong.');
     form.reset();
-    status.textContent = 'Message sent. I will reply to your email soon.';
+    status.textContent = content?.contact.success ?? 'Message sent. I will reply to your email soon.';
   } catch (err) {
     status.textContent = `${err.message} You can also email ${EMAIL}.`;
   } finally {
@@ -171,15 +159,51 @@ form.addEventListener('submit', async (e) => {
   }
 });
 
-/* ---- WhatsApp button: number is set in Supabase (settings > whatsapp_number) ---- */
-fetch('/api/settings')
-  .then((r) => (r.ok ? r.json() : {}))
-  .then(({ whatsapp }) => {
-    if (!whatsapp) return;
-    const a = $('#waBtn');
-    a.href = `https://wa.me/${whatsapp}?text=${encodeURIComponent('Hi Sandip, I found your portfolio and would like to talk about a project.')}`;
-    a.hidden = false;
-  })
-  .catch(() => {});
+/* ---- Content from the admin panel ---- */
+function applyContent(c) {
+  content = c;
+  const get = (path) => path.split('.').reduce((o, k) => o?.[k], c);
+  document.querySelectorAll('[data-c]').forEach((el) => { el.textContent = get(el.dataset.c) ?? el.textContent; });
+  document.querySelectorAll('[data-img]').forEach((el) => { el.src = get(el.dataset.img) || el.src; });
+
+  const fullName = `${c.brand.first} ${c.brand.last}`.trim();
+  document.title = c.meta.title;
+  $('meta[name=description]').content = c.meta.description;
+  $('link[rel=icon]').href = c.brand.logoMark;
+  $('.brand').setAttribute('aria-label', `${fullName}, back to top`);
+  $('[data-img="brand.logo"]').alt = `${fullName} logo`;
+
+  $('#skillList').innerHTML = c.skills.items.map((i) => `<div><dt>${esc(i.title)}</dt><dd>${esc(i.text)}</dd></div>`).join('');
+  $('#timeline').innerHTML = c.journey.items.map((i) => `<li><time>${esc(i.period)}</time><h3>${esc(i.title)}</h3><p>${esc(i.text)}</p></li>`).join('');
+
+  const h = c.hero;
+  $('#propName').value = h.cardName;
+  $('#propCut').value = h.cardCut;
+  $('#propOpen').checked = h.cardAvailable;
+  $(`[name=theme][value=${h.cardTheme}]`).checked = true;
+  setState({ name: h.cardName, cut: h.cardCut, theme: h.cardTheme, available: h.cardAvailable });
+
+  EMAIL = c.contact.email;
+  $('#emailLink').href = `mailto:${EMAIL}`;
+  $('#emailLink').textContent = EMAIL;
+
+  const wa = $('#waBtn');
+  wa.hidden = !c.contact.whatsapp;
+  if (c.contact.whatsapp) wa.href = `https://wa.me/${c.contact.whatsapp}?text=${encodeURIComponent(c.contact.whatsappMessage)}`;
+}
+
+const getJson = (url) => fetch(url, { cache: 'no-store' }).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); });
+
+Promise.allSettled([getJson('/api/content'), getJson('/api/projects')]).then(([saved, projects]) => {
+  if (saved.status === 'fulfilled') applyContent(saved.value);
+  renderProjects(projects.status === 'fulfilled'
+    ? projects.value.map((r) => ({ title: r.title, type: r.type, layout: r.layout, text: r.description, stack: r.stack, demo: r.demo_url, code: r.code_url, image: r.image_url }))
+    : FALLBACK_PROJECTS);
+  const active = document.querySelector('[data-filter][aria-pressed=true]');
+  if (active && active.dataset.filter !== 'all') active.click();
+  document.documentElement.classList.remove('loading');
+  // The page height may have changed, so re-apply a #section link.
+  if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
+});
 
 $('#year').textContent = new Date().getFullYear();
